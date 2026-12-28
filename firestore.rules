@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.admin == true; }
+    match /students/{uid} {
+      allow read: if admin() || (signedIn() && request.auth.uid == uid);
+      allow create: if admin();
+      allow update: if admin() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photoURL','updatedAt']));
+      allow delete: if admin();
+    }
+    match /results/{id} {
+      allow read: if admin() || (signedIn() && resource.data.studentUid == request.auth.uid);
+      allow create, update, delete: if admin();
+    }
+    match /notices/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if admin();
+    }
+    match /resources/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if admin();
+    }
+  }
+}
